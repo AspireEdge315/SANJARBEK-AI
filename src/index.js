@@ -49,7 +49,4 @@ export default {
       }
     }
 
-    return new Response("SANJARBEK AI server ishlayapti!", { headers: cors });
-  }
-};
-
+  return env.ASSETS.fetch(request);
