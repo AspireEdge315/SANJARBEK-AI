@@ -1,89 +1,112 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SANJARBEK AI</title>
-
-<style>
-body {
-    margin: 0;
-    background: #0b1020;
-    color: white;
-    font-family: Arial;
-}
-
-header {
-    text-align: center;
-    padding: 25px;
-    color: #38bdf8;
-    font-size: 30px;
-    font-weight: bold;
-}
-
-.container {
-    max-width: 650px;
-    margin: 80px auto;
-    padding: 25px;
-    text-align: center;
-}
-
-input {
-    width: 65%;
-    padding: 15px;
-    border-radius: 10px;
-    border: none;
-}
-
-button {
-    padding: 15px 20px;
-    background: #0284c7;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-}
-
-#javob {
-    margin-top: 30px;
-    font-size: 18px;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SANJARBEK AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: #0b1020; color: white;
+      font-family: Arial, sans-serif; display: flex; flex-direction: column;
+    }
+    header {
+      text-align: center; padding: 25px 16px; color: #38bdf8;
+      font-size: 30px; font-weight: bold;
+    }
+    .container {
+      width: min(650px, calc(100% - 28px)); margin: 55px auto;
+      padding: 25px; text-align: center; background: #111a30;
+      border: 1px solid #263550; border-radius: 18px;
+    }
+    h2 { margin-top: 5px; }
+    .chat { min-height: 100px; margin: 24px 0; text-align: left; }
+    .message {
+      white-space: pre-wrap; overflow-wrap: anywhere; padding: 13px 15px;
+      border-radius: 12px; margin: 10px 0; line-height: 1.5;
+    }
+    .user { background: #123b59; margin-left: 35px; }
+    .ai { background: #202c43; margin-right: 35px; }
+    .controls { display: flex; gap: 9px; }
+    input {
+      flex: 1; min-width: 0; padding: 15px; border-radius: 10px;
+      border: 1px solid #40516d; background: #0b1020; color: white;
+      font-size: 16px;
+    }
+    button {
+      padding: 15px 20px; background: #0284c7; color: white;
+      border: 0; border-radius: 10px; cursor: pointer; font-size: 16px;
+    }
+    button:disabled { opacity: .55; cursor: wait; }
+    #status { color: #9fb1ca; min-height: 22px; margin-top: 12px; font-size: 14px; }
+    @media (max-width: 480px) {
+      .container { margin: 25px auto; padding: 17px; }
+      .controls { flex-direction: column; }
+      .user { margin-left: 12px; } .ai { margin-right: 12px; }
+    }
+  </style>
 </head>
-
 <body>
+  <header>SANJARBEK AI 🤖</header>
+  <main class="container">
+    <h2>Sun'iy intellekt yordamchisi</h2>
+    <p>Men bilan suhbatlashing!</p>
+    <div id="chat" class="chat" aria-live="polite">
+      <div class="message ai">Assalomu alaykum! Men SANJARBEK AI. Sizga qanday yordam beray?</div>
+    </div>
+    <div class="controls">
+      <input id="savol" type="text" placeholder="Savolingizni yozing..." autocomplete="off">
+      <button id="send" type="button">Yuborish</button>
+    </div>
+    <div id="status"></div>
+  </main>
+  <script>
+    const input = document.getElementById("savol");
+    const chat = document.getElementById("chat");
+    const send = document.getElementById("send");
+    const statusEl = document.getElementById("status");
+    const history = [];
 
-<header>SANJARBEK AI 🤖</header>
-
-<div class="container">
-<h2>Sun'iy intellekt yordamchisi</h2>
-<p>Men bilan suhbatlashing!</p>
-
-<input id="savol" placeholder="Savolingizni yozing...">
-<button onclick="javobBer()">Yuborish</button>
-
-<div id="javob"></div>
-</div>
-
-<script>
-function javobBer() {
-    let s = document.getElementById("savol").value.toLowerCase();
-    let j = "Bu savolga hali javob berishni bilmayman.";
-
-    if (s.includes("salom")) {
-        j = "Assalomu alaykum! SANJARBEK AI ga xush kelibsiz!";
-    } else if (s.includes("isming")) {
-        j = "Mening ismim SANJARBEK AI.";
-    } else if (s.includes("qalaysan")) {
-        j = "Men yaxshi ishlayapman!";
-    } else if (s.includes("rahmat")) {
-        j = "Arzimaydi! Yana qanday yordam beray?";
+    function addMessage(text, who) {
+      const el = document.createElement("div");
+      el.className = "message " + who;
+      el.textContent = text;
+      chat.appendChild(el);
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
-    document.getElementById("javob").innerText = j;
-}
-</script>
-
+    async function javobBer() {
+      const message = input.value.trim();
+      if (!message || send.disabled) return;
+      addMessage(message, "user");
+      input.value = "";
+      send.disabled = true;
+      statusEl.textContent = "SANJARBEK AI javob tayyorlamoqda...";
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message, history })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Server bilan bog'lanishda xatolik.");
+        const reply = data.reply || "Javob kelmadi. Qayta urinib ko'ring.";
+        addMessage(reply, "ai");
+        history.push({ role: "user", text: message }, { role: "model", text: reply });
+        if (history.length > 10) history.splice(0, history.length - 10);
+        statusEl.textContent = "";
+      } catch (error) {
+        addMessage(error.message || "Kechirasiz, hozir javob bera olmayapman.", "ai");
+        statusEl.textContent = "Agar xatolik davom etsa, birozdan so'ng qayta urinib ko'ring.";
+      } finally {
+        send.disabled = false;
+        input.focus();
+      }
+    }
+    send.addEventListener("click", javobBer);
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") javobBer();
+    });
+  </script>
 </body>
 </html>
