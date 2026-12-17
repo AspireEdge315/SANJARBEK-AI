@@ -1,6 +1,5 @@
 
 export default {
-  export default {
   async fetch(request, env) {
     const cors = {
       "Access-Control-Allow-Origin": "*",
@@ -26,7 +25,7 @@ export default {
     if (url.pathname === "/api/chat" && request.method === "POST") {
       try {
         if (!env.GEMINI_API_KEY) {
-          return json({ error: "GEMINI_API_KEY sozlanmagan" }, 500);
+          return json({ error: "API kalit sozlanmagan" }, 500);
         }
 
         const body = await request.json();
@@ -36,18 +35,6 @@ export default {
           return json({ error: "Xabar bo‘sh" }, 400);
         }
 
-        const history = Array.isArray(body.history)
-          ? body.history.slice(-10).map(item => ({
-              role: item.role === "model" ? "model" : "user",
-              parts: [{ text: String(item.content || item.message || "").slice(0, 4000) }]
-            })).filter(item => item.parts[0].text.trim())
-          : [];
-
-        const contents = [
-          ...history,
-          { role: "user", parts: [{ text: message }] }
-        ];
-
         const result = await fetch(
           "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
           {
@@ -56,7 +43,11 @@ export default {
               "Content-Type": "application/json",
               "x-goog-api-key": env.GEMINI_API_KEY
             },
-            body: JSON.stringify({ contents })
+            body: JSON.stringify({
+              contents: [
+                { role: "user", parts: [{ text: message }] }
+              ]
+            })
           }
         );
 
@@ -67,7 +58,7 @@ export default {
           return json({
             error: "Gemini API xatosi",
             status: result.status,
-            details: data.error?.message || "Noma’lum API xatosi"
+            details: data.error?.message || "Noma'lum xato"
           }, 502);
         }
 
@@ -81,8 +72,11 @@ export default {
         return json({ reply });
 
       } catch (error) {
-        console.error("Server error:", error);
-        return json({ error: "Server xatosi", details: error.message }, 500);
+        console.error(error);
+        return json({
+          error: "Server xatosi",
+          details: error.message
+        }, 500);
       }
     }
 
